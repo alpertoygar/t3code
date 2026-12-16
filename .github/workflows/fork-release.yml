@@ -103,21 +103,31 @@ jobs:
           (cd packages/shared && vp test run src/usageDeadZones.test.ts src/usageLimits.test.ts)
           (cd packages/contracts && vp test run src/usageDeadZones.test.ts src/settings.test.ts)
 
-      - name: Setup Rust
+      # Same cache as upstream's release-desktop.yml: cargo-xwin downloads the MSVC CRT and
+      # Windows SDK, so only rebuild when the resource monitor's sources change.
+      - name: Cache resource monitor
+        id: resource_monitor_cache
         if: steps.tag.outputs.skip != 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: native/resource-monitor/target/x86_64-pc-windows-msvc/release/t3-resource-monitor.exe
+          key: resource-monitor-x86_64-pc-windows-msvc-${{ hashFiles('.cargo/config.toml', 'native/resource-monitor/Cargo.lock', 'native/resource-monitor/Cargo.toml', 'native/resource-monitor/build.rs', 'native/resource-monitor/src/**') }}
+
+      - name: Setup Rust
+        if: steps.tag.outputs.skip != 'true' && steps.resource_monitor_cache.outputs.cache-hit != 'true'
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
         with:
           toolchain: stable
           targets: x86_64-pc-windows-msvc
 
       - name: Install cargo-xwin
-        if: steps.tag.outputs.skip != 'true'
+        if: steps.tag.outputs.skip != 'true' && steps.resource_monitor_cache.outputs.cache-hit != 'true'
         uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: cargo-xwin@0.23.1
 
       - name: Build resource monitor
-        if: steps.tag.outputs.skip != 'true'
+        if: steps.tag.outputs.skip != 'true' && steps.resource_monitor_cache.outputs.cache-hit != 'true'
         run: >-
           cargo xwin build --locked --release --manifest-path native/resource-monitor/Cargo.toml
           --target x86_64-pc-windows-msvc
