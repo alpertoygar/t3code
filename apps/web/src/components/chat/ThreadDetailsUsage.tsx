@@ -26,6 +26,8 @@ import { useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
+import type { UsageDeadZoneSchedule } from "@t3tools/shared/usageDeadZones";
+import { useUsageDeadZones } from "../usage/useUsageDeadZones";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
@@ -106,7 +108,15 @@ export function ThreadDetailsUsage({
   const limitsRef = useRef<HTMLDivElement>(null);
   const nowMinute = useNowMinute();
   const now = Date.parse(`${nowMinute}:00Z`);
-  const resolved = resolveThreadDetailsLimits(providerInstanceId, model, providers, sources, now);
+  const deadZones = useUsageDeadZones();
+  const resolved = resolveThreadDetailsLimits(
+    providerInstanceId,
+    model,
+    providers,
+    sources,
+    now,
+    deadZones,
+  );
   const quotas = resolveThreadHttpQuotas(providerInstanceId, sources);
 
   const provider = providers.find((entry) => entry.instanceId === providerInstanceId);
@@ -128,7 +138,7 @@ export function ThreadDetailsUsage({
   ).map(([key, group]) => {
     const limits = group.map(({ key, window }) => ({
       key,
-      reading: limitReading(window, now, showUsed),
+      reading: limitReading(window, now, showUsed, deadZones),
     }));
     // Only native Claude windows use seven_day to distinguish the general allowance.
     const { driver, accountLabel } = group[0];
@@ -283,7 +293,7 @@ export function ThreadDetailsUsage({
                         key={JSON.stringify([key, member.account.key])}
                         {...props}
                         member={member}
-                        reading={limitReading(member.window, now, showUsed)}
+                        reading={limitReading(member.window, now, showUsed, deadZones)}
                       />
                     ));
                   })}
@@ -423,6 +433,7 @@ function limitReading(
   window: ServerProviderUsageWindow | LimitPoolWindow,
   now: number,
   showUsed: boolean,
+  deadZones: UsageDeadZoneSchedule | undefined,
 ) {
   const pool = "members" in window ? window : null;
   const weeklyMembers =
@@ -436,11 +447,13 @@ function limitReading(
     left = Math.round(100 - used / weeklyMembers.length);
   }
   const displayed = usageLimitDisplayPercent(left, showUsed);
-  const pace = pool ? pool.pace : paceOf(window, now);
-  const timeLeft = pool ? pool.paceRemainingPercent : paceRemainingPercent(window, now);
+  const pace = pool ? pool.pace : paceOf(window, now, deadZones);
+  const timeLeft = pool ? pool.paceRemainingPercent : paceRemainingPercent(window, now, deadZones);
   const next = pool && nextPoolReset(pool, now);
   // A pooled limit can be ahead on average but refill before it runs out.
-  const untilReset = pool ? next && paceRemainingPercent(next.member.window, now) : timeLeft;
+  const untilReset = pool
+    ? next && paceRemainingPercent(next.member.window, now, deadZones)
+    : timeLeft;
   const ahead =
     pace === "ahead" && left > 0 && untilReset !== null && left < untilReset && untilReset < 100;
   const tone = limitTone(left, ahead);

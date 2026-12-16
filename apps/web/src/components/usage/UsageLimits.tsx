@@ -41,6 +41,7 @@ import {
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { UsageLimitsPooled } from "./UsageLimitsPooled";
+import { useUsageDeadZones } from "./useUsageDeadZones";
 import { formatResetsIn, resetCreditChoices } from "@t3tools/shared/usageLimitsCopy";
 import { PROVIDER_PRESENTATION } from "./usageProviders";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -136,7 +137,8 @@ function WindowBar({
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const remaining = remainingPercent(window);
   const displayed = usageLimitDisplayPercent(remaining, showUsed);
-  const timeLeft = paceRemainingPercent(window, now);
+  const deadZones = useUsageDeadZones();
+  const timeLeft = paceRemainingPercent(window, now, deadZones);
   const [barRef, paceMark] = usePaceMark(
     timeLeft === null ? null : usageLimitDisplayPercent(timeLeft, showUsed),
   );
@@ -236,6 +238,7 @@ export function LimitWindows({
 }) {
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const color = normalizeProviderAccentColor(accentColor) ?? barColor(driver);
+  const deadZones = useUsageDeadZones();
   const gt = useGT();
   const m = useMessages();
   return (
@@ -247,7 +250,7 @@ export function LimitWindows({
       }
     >
       {windows.map((window) => {
-        const pace = paceOf(window, now);
+        const pace = paceOf(window, now, deadZones);
         const resetsIn = formatResetsIn(window, now, m);
         return (
           <Fragment key={window.id}>
