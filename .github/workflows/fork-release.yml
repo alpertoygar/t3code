@@ -28,17 +28,13 @@ jobs:
   release:
     name: Build and publish
     if: github.repository != 'pingdotgg/t3code'
-    runs-on: windows-latest
+    # Like upstream, build the Windows installer on Linux: the afterPack bytecode cache only runs on
+    # a matching host, and on Windows its ~70 files break the packaged-payload file limit.
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
-    defaults:
-      run:
-        shell: bash
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Enable long paths
-        run: git config --global core.longpaths true
-
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -114,28 +110,45 @@ jobs:
           toolchain: stable
           targets: x86_64-pc-windows-msvc
 
+      - name: Install cargo-xwin
+        if: steps.tag.outputs.skip != 'true'
+        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: cargo-xwin@0.23.1
+
+      - name: Build resource monitor
+        if: steps.tag.outputs.skip != 'true'
+        run: >-
+          cargo xwin build --locked --release --manifest-path native/resource-monitor/Cargo.toml
+          --target x86_64-pc-windows-msvc
+
       # .env.example holds T3's public T3 Connect identifiers; without them sign-in and the
-      # phone connection are off.
+      # phone connection are off. The bundle build is upstream's bundle-only build, which skips
+      # the Linux browser secret helper a Windows installer does not carry.
       - name: Build the installer
         id: build
         if: steps.tag.outputs.skip != 'true'
         env:
           VERSION: ${{ steps.tag.outputs.version }}
+          T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR: "true"
         run: |
           set -euo pipefail
           cp .env.example .env
+          set -a
+          source .env
+          set +a
           node scripts/update-release-package-versions.ts "$VERSION"
+          vp run build:desktop:bundle
           vp run dist:desktop:artifact --platform win --target nsis --arch x64 \
-            --build-version "$VERSION" --verbose --keep-stage
+            --build-version "$VERSION" --skip-build --verbose --keep-stage
 
       # --keep-stage leaves the packaged app in the temp folder, so a failed payload check can be read.
       - name: List the packaged files
         if: failure() && steps.build.outcome == 'failure'
         run: |
-          tmp=$(cygpath -u "$(node -p "require('os').tmpdir()")")
-          dir=$(find "$tmp" -maxdepth 6 -type d -name '*-unpacked' 2>/dev/null | head -n 1)
+          dir=$(find "$(node -p "require('os').tmpdir()")" -maxdepth 6 -type d -name '*-unpacked' 2>/dev/null | head -n 1)
           if [[ -z "$dir" ]]; then
-            echo "No *-unpacked folder under $tmp."
+            echo "No *-unpacked folder found."
             exit 0
           fi
           echo "Packaged app: $dir ($(find "$dir" -type f | wc -l) files)"
