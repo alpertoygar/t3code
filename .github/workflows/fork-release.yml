@@ -1,0 +1,145 @@
+# Personal fork only (see docs/adr/0001 and 0004): rebuilds the dead-zones patch on each new
+# stable upstream tag and publishes an unsigned Windows release that the in-app updater follows.
+# Runs from the default branch, so make the patch branch the fork's default branch.
+name: Fork release
+
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Stable upstream tag to build, e.g. v0.1.17. Empty builds the newest."
+        type: string
+        default: ""
+      force:
+        description: "Rebuild even if the fork already has a release for the tag."
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish
+    if: github.repository != 'pingdotgg/t3code'
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Enable long paths
+        run: git config --global core.longpaths true
+
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - name: Pick the upstream tag
+        id: tag
+        env:
+          REQUESTED: ${{ inputs.tag }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/pingdotgg/t3code.git
+          tag="$REQUESTED"
+          if [[ -z "$tag" ]]; then
+            tag=$(git ls-remote --tags --refs upstream 'v*' | sed 's#.*refs/tags/##' \
+              | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          fi
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Not a stable tag: '$tag'" >&2
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && [[ "$FORCE" != "true" ]]; then
+            echo "Release $tag already exists; nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Rebased commits stay on the runner: GITHUB_TOKEN may not push upstream's workflow changes.
+      # On a conflict, rebase the branch locally and push it, then run this workflow by hand.
+      - name: Rebase the patch onto the tag
+        if: steps.tag.outputs.skip != 'true'
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags upstream "refs/tags/$TAG:refs/tags/$TAG"
+          git -c user.name="fork-release" -c user.email="fork-release@users.noreply.github.com" \
+            rebase "$TAG" || { git rebase --abort; echo "Rebase onto $TAG failed." >&2; exit 1; }
+          git log --oneline "$TAG..HEAD"
+
+      - name: Setup Vite+
+        if: steps.tag.outputs.skip != 'true'
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
+        with:
+          node-version-file: package.json
+          cache: false
+          run-install: false
+
+      - name: Install
+        if: steps.tag.outputs.skip != 'true'
+        run: vp install
+
+      # Only the patch's own tests: upstream's full suite does not pass on Windows yet.
+      - name: Test the patch
+        if: steps.tag.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          (cd packages/shared && vp test run src/usageDeadZones.test.ts src/usageLimits.test.ts)
+          (cd packages/contracts && vp test run src/usageDeadZones.test.ts src/settings.test.ts)
+
+      - name: Setup Rust
+        if: steps.tag.outputs.skip != 'true'
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: stable
+          targets: x86_64-pc-windows-msvc
+
+      # .env.example holds T3's public T3 Connect identifiers; without them sign-in and the
+      # phone connection are off.
+      - name: Build the installer
+        if: steps.tag.outputs.skip != 'true'
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          cp .env.example .env
+          node scripts/update-release-package-versions.ts "$VERSION"
+          vp run dist:desktop:artifact --platform win --target nsis --arch x64 \
+            --build-version "$VERSION" --verbose
+
+      - name: Publish the release
+        if: steps.tag.outputs.skip != 'true'
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          assets=(release/*.exe release/*.blockmap release/latest.yml)
+          if [[ ! -f release/latest.yml ]]; then
+            echo "release/latest.yml is missing; the updater could not follow this release." >&2
+            exit 1
+          fi
+          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes 2>/dev/null || true
+          gh release create "$TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "$TAG with dead zones" --latest \
+            --notes "Unsigned Windows build of upstream $TAG plus the dead-zones patch from $GITHUB_REF_NAME."
