@@ -1,4 +1,5 @@
 import * as Schema from "effect/Schema";
+import * as Effect from "effect/Effect";
 
 import {
   ForwardCompatibleArray,
@@ -198,3 +199,47 @@ export class UsageReadError extends Schema.TaggedError<UsageReadError>()("UsageR
     return `Usage read failed (${this.reason}): ${this.detail}`;
   }
 }
+
+export const UsageDeadZoneWeekday = Schema.Literals([
+  "mon",
+  "tue",
+  "wed",
+  "thu",
+  "fri",
+  "sat",
+  "sun",
+]);
+export type UsageDeadZoneWeekday = typeof UsageDeadZoneWeekday.Type;
+
+/** Local `HH:MM`. An end at or before the start wraps past midnight, so equal times mean a whole day. */
+const UsageDeadZoneClockTime = Schema.String.check(Schema.isPattern(/^([01]\d|2[0-3]):[0-5]\d$/));
+
+/** A date or date-time; without an offset it is read in the usage time zone. */
+const UsageDeadZoneInstant = Schema.String.check(
+  Schema.isPattern(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/),
+);
+
+const usageDeadZoneEnabled = Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true)));
+
+/** Time the usage pace ignores, as if the clock stopped. */
+export const UsageDeadZone = Schema.Union([
+  Schema.Struct({
+    kind: Schema.Literal("weekly"),
+    days: Schema.Array(UsageDeadZoneWeekday).check(Schema.isMinLength(1)),
+    start: UsageDeadZoneClockTime,
+    end: UsageDeadZoneClockTime,
+    label: Schema.optionalKey(Schema.String),
+    enabled: usageDeadZoneEnabled,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("range"),
+    start: UsageDeadZoneInstant,
+    end: UsageDeadZoneInstant,
+    label: Schema.optionalKey(Schema.String),
+    enabled: usageDeadZoneEnabled,
+  }),
+]);
+export type UsageDeadZone = typeof UsageDeadZone.Type;
+
+/** Edited in settings.json; an unreadable entry is dropped instead of failing the whole file. */
+export const UsageDeadZones = ForwardCompatibleArray(UsageDeadZone);
