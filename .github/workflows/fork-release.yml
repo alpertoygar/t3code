@@ -117,6 +117,7 @@ jobs:
       # .env.example holds T3's public T3 Connect identifiers; without them sign-in and the
       # phone connection are off.
       - name: Build the installer
+        id: build
         if: steps.tag.outputs.skip != 'true'
         env:
           VERSION: ${{ steps.tag.outputs.version }}
@@ -125,7 +126,23 @@ jobs:
           cp .env.example .env
           node scripts/update-release-package-versions.ts "$VERSION"
           vp run dist:desktop:artifact --platform win --target nsis --arch x64 \
-            --build-version "$VERSION" --verbose
+            --build-version "$VERSION" --verbose --keep-stage
+
+      # --keep-stage leaves the packaged app in the temp folder, so a failed payload check can be read.
+      - name: List the packaged files
+        if: failure() && steps.build.outcome == 'failure'
+        run: |
+          tmp=$(cygpath -u "$(node -p "require('os').tmpdir()")")
+          dir=$(find "$tmp" -maxdepth 6 -type d -name '*-unpacked' 2>/dev/null | head -n 1)
+          if [[ -z "$dir" ]]; then
+            echo "No *-unpacked folder under $tmp."
+            exit 0
+          fi
+          echo "Packaged app: $dir ($(find "$dir" -type f | wc -l) files)"
+          echo "--- files per folder ---"
+          find "$dir" -type f -printf '%h\n' | sed "s#^$dir##" | sort | uniq -c | sort -rn
+          echo "--- all files ---"
+          find "$dir" -type f -printf '%P\n' | sort
 
       - name: Publish the release
         if: steps.tag.outputs.skip != 'true'
