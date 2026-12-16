@@ -21,6 +21,7 @@ import {
 import * as DateTime from "effect/DateTime";
 
 import { isLocalLoopbackHost, isWildcardHost } from "./hostClassification.ts";
+import { activeMillis, type UsageDeadZoneSchedule } from "./usageDeadZones.ts";
 
 const MINUTE = 60_000;
 
@@ -718,6 +719,7 @@ function withOrderedWindows(
 export function collectLimitPools(
   accounts: readonly LimitAccount[],
   now: number,
+  deadZones?: UsageDeadZoneSchedule,
 ): readonly LimitPool[] {
   const byDriver = new Map<ServerProvider["driver"], LimitAccount[]>();
   for (const account of accounts) {
@@ -744,7 +746,7 @@ export function collectLimitPools(
         accountSortName(left).localeCompare(accountSortName(right)) ||
         left.key.localeCompare(right.key),
     );
-    return { driver, accounts: sorted, windows: poolWindows(sorted, now) };
+    return { driver, accounts: sorted, windows: poolWindows(sorted, now, deadZones) };
   });
 }
 
@@ -834,7 +836,11 @@ function compensatedSum(values: readonly number[]): number {
   return sum + correction;
 }
 
-function poolWindows(accounts: readonly LimitAccount[], now: number): readonly LimitPoolWindow[] {
+function poolWindows(
+  accounts: readonly LimitAccount[],
+  now: number,
+  deadZones: UsageDeadZoneSchedule | undefined,
+): readonly LimitPoolWindow[] {
   const byKey = new Map<string, LimitPoolMember[]>();
   for (const account of accounts) {
     for (const reported of account.limits.windows) {
@@ -867,7 +873,7 @@ function poolWindows(accounts: readonly LimitAccount[], now: number): readonly L
       ) / totalWeight;
     // Judge pace only for windows with reset clocks; others add spend without elapsed time.
     const timed = members.flatMap((m) => {
-      const share = elapsedShare(m.window, now);
+      const share = elapsedShare(m.window, now, deadZones);
       return share === null
         ? []
         : [{ used: m.window.usedPercent, elapsed: share, weight: weightOf.get(m)! }];
@@ -938,27 +944,43 @@ function resetMillis(window: ServerProviderUsageWindow): number | null {
   return Number.isFinite(at) ? at : null;
 }
 
-export function elapsedShare(window: ServerProviderUsageWindow, now: number): number | null {
+/** With dead zones, only active time counts; a window with no active time falls back to the clock. */
+export function elapsedShare(
+  window: ServerProviderUsageWindow,
+  now: number,
+  deadZones?: UsageDeadZoneSchedule,
+): number | null {
   const resetsAt = resetMillis(window);
   if (resetsAt === null || window.windowDurationMins === undefined) return null;
   const length = window.windowDurationMins * MINUTE;
   if (length <= 0) return null;
-  return Math.max(0, Math.min(1, (length - (resetsAt - now)) / length));
+  const clockShare = Math.max(0, Math.min(1, (length - (resetsAt - now)) / length));
+  if (!deadZones || deadZones.zones.length === 0) return clockShare;
+  const start = resetsAt - length;
+  const active = activeMillis(start, resetsAt, deadZones);
+  if (active <= 0) return clockShare;
+  const end = Math.max(start, Math.min(resetsAt, now));
+  return activeMillis(start, end, deadZones) / active;
 }
 
 // The remaining view places even pace at time remaining.
 export function paceRemainingPercent(
   window: ServerProviderUsageWindow,
   now: number,
+  deadZones?: UsageDeadZoneSchedule,
 ): number | null {
-  const elapsed = elapsedShare(window, now);
+  const elapsed = elapsedShare(window, now, deadZones);
   return elapsed === null ? null : Math.round((1 - elapsed) * 100);
 }
 
 export type LimitPace = "ahead" | "on" | "under";
 
-export function paceOf(window: ServerProviderUsageWindow, now: number): LimitPace | null {
-  const elapsed = elapsedShare(window, now);
+export function paceOf(
+  window: ServerProviderUsageWindow,
+  now: number,
+  deadZones?: UsageDeadZoneSchedule,
+): LimitPace | null {
+  const elapsed = elapsedShare(window, now, deadZones);
   return elapsed === null ? null : paceOfShares(window.usedPercent, elapsed);
 }
 
