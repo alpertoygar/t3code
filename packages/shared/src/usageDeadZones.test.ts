@@ -2,6 +2,7 @@ import type { UsageDeadZone } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { activeMillis } from "./usageDeadZones.ts";
+import { elapsedShare, paceOf, paceRemainingPercent } from "./usageLimits.ts";
 
 const HOUR = 60 * 60 * 1000;
 const timeZone = "America/Chicago";
@@ -86,5 +87,37 @@ describe("activeMillis", () => {
     const fallFrom = Date.UTC(2026, 9, 31, 17); // Sat 12:00 CDT
     const fallTo = Date.UTC(2026, 10, 1, 18); // Sun 12:00 CST
     expect(active(fallFrom, fallTo, nightly)).toBe(fallTo - fallFrom - 10 * HOUR);
+  });
+});
+
+describe("pace with dead zones", () => {
+  const schedule = { zones: [nightly], timeZone };
+  // Mon 20:00 to Tue 01:00 has two active hours, 20:00-22:00.
+  const window = {
+    id: "five_hour",
+    kind: "session",
+    label: "Session",
+    usedPercent: 50,
+    windowDurationMins: 300,
+    resetsAt: "2026-12-15T07:00:00.000Z", // Tue 01:00 CST
+  } as const;
+
+  it("counts only active time", () => {
+    const now = cst(14, 21);
+    expect(elapsedShare(window, now)).toBeCloseTo(0.2);
+    expect(elapsedShare(window, now, schedule)).toBeCloseTo(0.5);
+    expect(paceRemainingPercent(window, now, schedule)).toBe(50);
+    expect(paceOf(window, now)).toBe("ahead");
+    expect(paceOf(window, now, schedule)).toBe("on");
+  });
+
+  it("holds the pace while a dead zone lasts", () => {
+    expect(elapsedShare(window, cst(14, 23), schedule)).toBe(1);
+    expect(elapsedShare(window, cst(15, 0), schedule)).toBe(1);
+  });
+
+  it("falls back to the clock when the whole window is dead", () => {
+    const dead = { ...window, resetsAt: "2026-12-15T10:00:00.000Z" };
+    expect(elapsedShare(dead, cst(15, 1), schedule)).toBeCloseTo(0.4);
   });
 });
