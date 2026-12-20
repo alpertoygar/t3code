@@ -24,6 +24,7 @@ import { isLocalLoopbackHost, isWildcardHost } from "./hostClassification.ts";
 import { activeMillis, type UsageDeadZoneSchedule } from "./usageDeadZones.ts";
 
 const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
 
 // Seat-based Codex plans spend credits only after their plan windows. An empty
 // credit balance is a hard limit only on plans without those windows.
@@ -971,6 +972,29 @@ export function paceRemainingPercent(
 ): number | null {
   const elapsed = elapsedShare(window, now, deadZones);
   return elapsed === null ? null : Math.round((1 - elapsed) * 100);
+}
+
+export interface LimitHeadroom {
+  /** Remaining percent spendable per active hour until the reset. */
+  readonly perHour: number;
+  /** `perHour` relative to spending evenly around the clock. */
+  readonly multiple: number;
+}
+
+/** Only meaningful with dead zones: without them every hour is active and the multiple is 1. */
+export function headroomOf(
+  window: ServerProviderUsageWindow,
+  now: number,
+  deadZones?: UsageDeadZoneSchedule,
+): LimitHeadroom | null {
+  const resetsAt = resetMillis(window);
+  if (resetsAt === null || window.windowDurationMins === undefined) return null;
+  if (!deadZones || deadZones.zones.length === 0 || window.windowDurationMins <= 0) return null;
+  const activeHoursLeft = activeMillis(now, resetsAt, deadZones) / HOUR;
+  if (activeHoursLeft <= 0) return null;
+  const remaining = 100 - Math.max(0, Math.min(100, window.usedPercent));
+  const perHour = remaining / activeHoursLeft;
+  return { perHour, multiple: perHour / (100 / (window.windowDurationMins / 60)) };
 }
 
 export type LimitPace = "ahead" | "on" | "under";

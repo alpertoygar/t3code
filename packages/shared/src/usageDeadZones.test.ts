@@ -2,7 +2,7 @@ import type { UsageDeadZone } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { activeMillis } from "./usageDeadZones.ts";
-import { elapsedShare, paceOf, paceRemainingPercent } from "./usageLimits.ts";
+import { elapsedShare, headroomOf, paceOf, paceRemainingPercent } from "./usageLimits.ts";
 
 const HOUR = 60 * 60 * 1000;
 const timeZone = "America/Chicago";
@@ -119,5 +119,17 @@ describe("pace with dead zones", () => {
   it("falls back to the clock when the whole window is dead", () => {
     const dead = { ...window, resetsAt: "2026-12-15T10:00:00.000Z" };
     expect(elapsedShare(dead, cst(15, 1), schedule)).toBeCloseTo(0.4);
+  });
+
+  it("spreads what is left over the remaining active hours", () => {
+    // One active hour (21:00-22:00) left for 50%, against 20% an hour around the clock.
+    expect(headroomOf(window, cst(14, 21), schedule)).toEqual({ perHour: 50, multiple: 2.5 });
+    // The figure holds still inside a dead zone, where nothing can be spent.
+    expect(headroomOf(window, cst(14, 22), schedule)).toBeNull();
+  });
+
+  it("has no headroom figure without dead zones or a reset clock", () => {
+    expect(headroomOf(window, cst(14, 21))).toBeNull();
+    expect(headroomOf({ ...window, resetsAt: undefined }, cst(14, 21), schedule)).toBeNull();
   });
 });

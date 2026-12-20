@@ -7,7 +7,9 @@ import {
   type LimitAccount,
   type LimitPool,
   type LimitPoolMember,
+  type LimitHeadroom,
   type LimitPoolWindow,
+  headroomOf,
   paceRemainingPercent,
   remainingPercent,
   usageLimitDisplayPercent,
@@ -136,6 +138,13 @@ function Row({ label, children }: { readonly label: string; readonly children: R
   );
 }
 
+function HeadroomText({ headroom }: { readonly headroom: LimitHeadroom }) {
+  const gt = useGT();
+  const perHour = Math.round(headroom.perHour * 10) / 10;
+  const multiple = Math.round(headroom.multiple * 10) / 10;
+  return gt`${{ perHour }}% per active hour · ${{ multiple }}× nonstop`;
+}
+
 function SegmentPopover({
   account,
   window,
@@ -159,6 +168,7 @@ function SegmentPopover({
   const displayed = usageLimitDisplayPercent(remaining, showUsed);
   const deadZones = useUsageDeadZones();
   const timeLeft = paceRemainingPercent(window, now, deadZones);
+  const headroom = headroomOf(window, now, deadZones);
   const resetsIn = formatResetsIn(window, now, m, "in");
   const where =
     account.environments.length > 0
@@ -224,6 +234,11 @@ function SegmentPopover({
             {showUsed
               ? gt`${{ elapsed: usageLimitDisplayPercent(timeLeft, true) }}% used by now`
               : gt`${{ timeLeft }}% left by now`}
+          </Row>
+        ) : null}
+        {headroom ? (
+          <Row label={gt({ context: "spendable usage per active hour" })`Room`}>
+            <HeadroomText headroom={headroom} />
           </Row>
         ) : null}
         {reset && reset.restoresPercent > 0 ? (
@@ -657,6 +672,11 @@ function PoolWindowCard({
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const m = useMessages();
   const nextRefill = pool.resets.find((reset) => reset.at > now && reset.restoresPercent > 0);
+  const deadZones = useUsageDeadZones();
+  const first = pool.members[0]?.window;
+  const headroom = first
+    ? headroomOf({ ...first, usedPercent: pool.usedPercent }, now, deadZones)
+    : null;
   return (
     <div className="grid items-center gap-x-6 gap-y-3 rounded-lg border border-border/60 p-4 md:grid-cols-[11rem_minmax(0,1fr)]">
       <div className="flex flex-col gap-1">
@@ -678,6 +698,11 @@ function PoolWindowCard({
             {pool.pace ? <PaceIcon pace={pool.pace} /> : null}
           </span>
         </span>
+        {headroom ? (
+          <span className="text-xs text-muted-foreground tabular-nums">
+            <HeadroomText headroom={headroom} />
+          </span>
+        ) : null}
         {nextRefill && pool.columns.length > 1 ? (
           <span className="text-xs text-muted-foreground tabular-nums">
             <T context="usage limit refill">
