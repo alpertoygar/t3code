@@ -78,9 +78,9 @@ jobs:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
           set -euo pipefail
-          # The checkout is a partial clone: without --no-filter the rebase asks origin (the promisor)
-          # for upstream blobs it does not have.
-          git fetch --no-tags --no-filter upstream "refs/tags/$TAG:refs/tags/$TAG"
+          # The checkout is a partial clone: the rebase's merge base is an older upstream commit, and
+          # any upstream blob missing locally is requested from origin (the promisor), which lacks it.
+          git fetch --no-tags --no-filter upstream "+refs/heads/*:refs/remotes/upstream/*" "refs/tags/$TAG:refs/tags/$TAG"
           git -c user.name="fork-release" -c user.email="fork-release@users.noreply.github.com" \
             rebase "$TAG" || { git rebase --abort; echo "Rebase onto $TAG failed." >&2; exit 1; }
           git log --oneline "$TAG..HEAD"
