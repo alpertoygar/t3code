@@ -39,10 +39,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0
-          sparse-checkout: |
-            /*
-            !/.repos/
-          sparse-checkout-cone-mode: false
+          # No sparse-checkout: it makes the clone partial, and a partial clone breaks the rebase.
 
       - name: Pick the upstream tag
         id: tag
@@ -78,9 +75,7 @@ jobs:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
           set -euo pipefail
-          # The checkout is a partial clone: the rebase's merge base is an older upstream commit, and
-          # any upstream blob missing locally is requested from origin (the promisor), which lacks it.
-          git fetch --no-tags --no-filter upstream "+refs/heads/*:refs/remotes/upstream/*" "refs/tags/$TAG:refs/tags/$TAG"
+          git fetch --no-tags upstream "refs/tags/$TAG:refs/tags/$TAG"
           git -c user.name="fork-release" -c user.email="fork-release@users.noreply.github.com" \
             rebase "$TAG" || { git rebase --abort; echo "Rebase onto $TAG failed." >&2; exit 1; }
           git log --oneline "$TAG..HEAD"
