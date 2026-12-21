@@ -75,7 +75,7 @@ jobs:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
           set -euo pipefail
-          git fetch --no-tags upstream "refs/tags/$TAG:refs/tags/$TAG"
+          git fetch --no-tags upstream "+refs/tags/$TAG:refs/tags/$TAG"
           git -c user.name="fork-release" -c user.email="fork-release@users.noreply.github.com" \
             rebase "$TAG" || { git rebase --abort; echo "Rebase onto $TAG failed." >&2; exit 1; }
           git log --oneline "$TAG..HEAD"
@@ -176,7 +176,7 @@ jobs:
             echo "release/latest.yml is missing; the updater could not follow this release." >&2
             exit 1
           fi
-          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes 2>/dev/null || true
+          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "$TAG with dead zones" --latest \
             --notes "Unsigned Windows build of upstream $TAG plus the dead-zones patch from $GITHUB_REF_NAME."
