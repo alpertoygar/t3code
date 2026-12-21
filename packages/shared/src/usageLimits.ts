@@ -979,6 +979,7 @@ export interface LimitHeadroom {
   readonly perHour: number;
   /** `perHour` relative to spending evenly around the clock. */
   readonly multiple: number;
+  readonly activeHoursLeft: number;
 }
 
 /** Only meaningful with dead zones: without them every hour is active and the multiple is 1. */
@@ -994,7 +995,11 @@ export function headroomOf(
   if (activeHoursLeft <= 0) return null;
   const remaining = 100 - Math.max(0, Math.min(100, window.usedPercent));
   const perHour = remaining / activeHoursLeft;
-  return { perHour, multiple: perHour / (100 / (window.windowDurationMins / 60)) };
+  return {
+    perHour,
+    multiple: perHour / (100 / (window.windowDurationMins / 60)),
+    activeHoursLeft,
+  };
 }
 
 export type LimitPace = "ahead" | "on" | "under";

@@ -23782,5 +23782,6 @@
   "1c62629150f90c20": "Todos os repositórios deste proprietário",
   "d474542c17ada902": "Adicionar substituição",
   "505fbc1be33cec29": "Folga",
-  "083b6ece984e7283": [["perHour"], "% por hora ativa · ", ["multiple"], "× sem pausa"]
+  "083b6ece984e7283": [["perHour"], "% por hora ativa · ", ["multiple"], "× sem pausa"],
+  "7f48854ab4b2caf2": [["remaining"], "% restante em ", ["hours"], " horas ativas"]
 }

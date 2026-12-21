@@ -23844,5 +23844,6 @@
   "1c62629150f90c20": "Alle Repositorys dieses Besitzers",
   "d474542c17ada902": "Überschreibung hinzufügen",
   "505fbc1be33cec29": "Spielraum",
-  "083b6ece984e7283": [["perHour"], "% pro aktiver Stunde · ", ["multiple"], "× Dauerbetrieb"]
+  "083b6ece984e7283": [["perHour"], "% pro aktiver Stunde · ", ["multiple"], "× Dauerbetrieb"],
+  "7f48854ab4b2caf2": [["remaining"], "% übrig für ", ["hours"], " aktive Stunden"]
 }

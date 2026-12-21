@@ -145,6 +145,31 @@ function HeadroomText({ headroom }: { readonly headroom: LimitHeadroom }) {
   return gt`${{ perHour }}% per active hour · ${{ multiple }}× nonstop`;
 }
 
+function HeadroomBar({
+  headroom,
+  remaining,
+  color,
+}: {
+  readonly headroom: LimitHeadroom;
+  readonly remaining: number;
+  readonly color: string;
+}) {
+  const gt = useGT();
+  const hours = Math.round(headroom.activeHoursLeft * 10) / 10;
+  return (
+    <div className="flex flex-col gap-1 md:col-start-2">
+      <span className="text-2xs text-muted-foreground tabular-nums">
+        {gt`${{ remaining }}% left over ${{ hours }} active hours`}
+      </span>
+      <div
+        className="h-1.5 rounded-full"
+        style={{ backgroundImage: `linear-gradient(90deg, ${color}, transparent)` }}
+        aria-hidden
+      />
+    </div>
+  );
+}
+
 function SegmentPopover({
   account,
   window,
@@ -678,7 +703,7 @@ function PoolWindowCard({
     ? headroomOf({ ...first, usedPercent: pool.usedPercent }, now, deadZones)
     : null;
   return (
-    <div className="grid items-center gap-x-6 gap-y-3 rounded-lg border border-border/60 p-4 md:grid-cols-[11rem_minmax(0,1fr)]">
+    <div className="grid items-center gap-x-6 gap-y-3 rounded-lg border border-border/60 p-4 md:grid-cols-[13rem_minmax(0,1fr)]">
       <div className="flex flex-col gap-1">
         {label !== null ? (
           <span className="text-sm font-medium text-foreground">{label ?? pool.label}</span>
@@ -699,7 +724,7 @@ function PoolWindowCard({
           </span>
         </span>
         {headroom ? (
-          <span className="text-xs text-muted-foreground tabular-nums">
+          <span className="text-2xs whitespace-nowrap text-muted-foreground tabular-nums">
             <HeadroomText headroom={headroom} />
           </span>
         ) : null}
@@ -715,6 +740,9 @@ function PoolWindowCard({
         ) : null}
       </div>
       <PoolBar pool={pool} color={color} now={now} />
+      {headroom ? (
+        <HeadroomBar headroom={headroom} remaining={pool.remainingPercent} color={color} />
+      ) : null}
       {description ? (
         <p className="text-xs text-muted-foreground md:col-span-2">{description}</p>
       ) : null}

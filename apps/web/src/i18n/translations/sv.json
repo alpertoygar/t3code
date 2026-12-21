@@ -23606,5 +23606,6 @@
   "1c62629150f90c20": "Alla repon som ägaren har",
   "d474542c17ada902": "Lägg till åsidosättning",
   "505fbc1be33cec29": "Utrymme",
-  "083b6ece984e7283": [["perHour"], "% per aktiv timme · ", ["multiple"], "× dygnet runt"]
+  "083b6ece984e7283": [["perHour"], "% per aktiv timme · ", ["multiple"], "× dygnet runt"],
+  "7f48854ab4b2caf2": [["remaining"], "% kvar på ", ["hours"], " aktiva timmar"]
 }

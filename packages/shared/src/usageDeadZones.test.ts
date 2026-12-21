@@ -123,7 +123,11 @@ describe("pace with dead zones", () => {
 
   it("spreads what is left over the remaining active hours", () => {
     // One active hour (21:00-22:00) left for 50%, against 20% an hour around the clock.
-    expect(headroomOf(window, cst(14, 21), schedule)).toEqual({ perHour: 50, multiple: 2.5 });
+    expect(headroomOf(window, cst(14, 21), schedule)).toEqual({
+      perHour: 50,
+      multiple: 2.5,
+      activeHoursLeft: 1,
+    });
     // The figure holds still inside a dead zone, where nothing can be spent.
     expect(headroomOf(window, cst(14, 22), schedule)).toBeNull();
   });

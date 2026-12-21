@@ -23773,5 +23773,6 @@
   "1c62629150f90c20": "Todos los repositorios de este propietario",
   "d474542c17ada902": "Añadir anulación",
   "505fbc1be33cec29": "Margen",
-  "083b6ece984e7283": [["perHour"], "% por hora activa · ", ["multiple"], "× sin pausa"]
+  "083b6ece984e7283": [["perHour"], "% por hora activa · ", ["multiple"], "× sin pausa"],
+  "7f48854ab4b2caf2": [["remaining"], "% restante en ", ["hours"], " horas activas"]
 }

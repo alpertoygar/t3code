@@ -23465,5 +23465,6 @@
   "1c62629150f90c20": "All of this owner's repositories",
   "d474542c17ada902": "Add override",
   "505fbc1be33cec29": "Room",
-  "083b6ece984e7283": [["perHour"], "% per active hour · ", ["multiple"], "× nonstop"]
+  "083b6ece984e7283": [["perHour"], "% per active hour · ", ["multiple"], "× nonstop"],
+  "7f48854ab4b2caf2": [["remaining"], "% left over ", ["hours"], " active hours"]
 }
