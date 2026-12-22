@@ -77,4 +77,5 @@ time left and the active window of a promotion.
 
 - [ADR-0003](0003-dead-zones-setting-edited-as-json-first.md)
 - [ADR-0005](0005-deliver-reset-reminders-as-scheduled-tasks.md)
+- [ADR-0008](0008-detect-reset-credits-from-the-provider.md) replaces the reset-credit half
 - `apps/server/src/provider/claudeUsageLimits.ts`

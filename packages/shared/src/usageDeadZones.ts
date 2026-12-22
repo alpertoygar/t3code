@@ -57,7 +57,8 @@ function fromWallClock(wall: number, timeZone: string): number {
 
 const OFFSET_SUFFIX = /(Z|[+-]\d{2}:\d{2})$/;
 
-function parseInstant(value: string, timeZone: string): number {
+/** Epoch millis of a date or date-time; one without an offset is read in `timeZone`. */
+export function parseInstant(value: string, timeZone: string): number {
   if (OFFSET_SUFFIX.test(value)) return Date.parse(value);
   const wall = Date.parse(value.includes("T") ? `${value}Z` : `${value}T00:00Z`);
   return Number.isFinite(wall) ? fromWallClock(wall, timeZone) : Number.NaN;

@@ -33,6 +33,7 @@ import {
 import { ensureLocalApi } from "../../localApi";
 import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { useUsageDeadZones } from "./useUsageDeadZones";
+import { UsageNotices } from "./UsageNotices";
 import { cn } from "../../lib/utils";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
@@ -878,6 +879,7 @@ export function UsageLimitsPooled({
   );
   return (
     <div className="flex flex-col gap-8">
+      <UsageNotices presentations={presentations} now={now} />
       {pools.length === 0 &&
       notices.length === 0 &&
       externalLinks.length === 0 &&

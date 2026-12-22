@@ -20746,6 +20746,8 @@
       }
     }
   ],
+  "f350c3b4f2bffdca": "重置额度提醒已关闭。在 settings.json 中设置 usageReminderTarget 即可接收提醒。",
+  "761e7bbde8dd59e6": ["结束时间：", ["date"], " · 剩余 ", ["timeLeft"], ""],
   "982fab1ffc4881b4": [["label"], "（", ["shortcut"], "）"],
   "8b0f4fd2fc72dc41": [["start"], " 至 ", ["end"]],
   "40093c0b46900f0d": "用量导航",

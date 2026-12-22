@@ -21281,6 +21281,8 @@
       }
     }
   ],
+  "f350c3b4f2bffdca": "リセットクレジットのリマインダーはオフです。受け取るには settings.json で usageReminderTarget を設定してください。",
+  "761e7bbde8dd59e6": ["終了: ", ["date"], "・残り", ["timeLeft"], ""],
   "982fab1ffc4881b4": [["label"], " (", ["shortcut"], ")"],
   "8b0f4fd2fc72dc41": [["start"], "〜", ["end"]],
   "40093c0b46900f0d": "使用量のパンくずリスト",

@@ -22327,6 +22327,8 @@
       }
     }
   ],
+  "f350c3b4f2bffdca": "Erinnerungen an Reset-Guthaben sind aus. Lege usageReminderTarget in settings.json fest, um sie zu erhalten.",
+  "761e7bbde8dd59e6": ["Endet ", ["date"], " · noch ", ["timeLeft"], ""],
   "982fab1ffc4881b4": [["label"], " (", ["shortcut"], ")"],
   "8b0f4fd2fc72dc41": [["start"], " bis ", ["end"]],
   "40093c0b46900f0d": "Navigationspfad der Nutzung",

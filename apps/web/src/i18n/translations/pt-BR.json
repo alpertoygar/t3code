@@ -22259,6 +22259,8 @@
       }
     }
   ],
+  "f350c3b4f2bffdca": "Os lembretes de créditos de redefinição estão desativados. Defina usageReminderTarget em settings.json para recebê-los.",
+  "761e7bbde8dd59e6": ["Termina ", ["date"], " · faltam ", ["timeLeft"], ""],
   "982fab1ffc4881b4": [["label"], " (", ["shortcut"], ")"],
   "8b0f4fd2fc72dc41": [["start"], " a ", ["end"]],
   "40093c0b46900f0d": "Trilha de navegação do uso",

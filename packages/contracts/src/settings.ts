@@ -27,7 +27,7 @@ import {
 } from "./baseSchemas.ts";
 import { canonicalJsonDigest } from "./canonicalDigest.ts";
 import { UsageLimitSourceId } from "./usageLimitSourceId.ts";
-import { UsageDeadZones, UsageModelFilter } from "./usage.ts";
+import { UsageDeadZones, UsageModelFilter, UsagePromotions } from "./usage.ts";
 import { SecretProviderId, SecretProviderSlug } from "./secretReference.ts";
 import { containsSecretReference, SettingsSecretValue } from "./settingsSecretValue.ts";
 import {
@@ -1476,6 +1476,12 @@ export function codexMcpToolApprovalKey(approval: CodexMcpToolApproval): string 
   return JSON.stringify([approval.projectId, approval.instanceId, approval.server, approval.tool]);
 }
 
+export const UsageReminderTarget = Schema.Struct({
+  projectId: ProjectId,
+  modelSelection: ModelSelection,
+});
+export type UsageReminderTarget = typeof UsageReminderTarget.Type;
+
 export const ServerSettings = Schema.Struct({
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
@@ -1760,6 +1766,10 @@ export const ServerSettings = Schema.Struct({
   usageModelFilter: ForwardCompatibleOptional(UsageModelFilter),
   /** Times the usage pace ignores; edit in settings.json. Unreadable entries are dropped. */
   usageDeadZones: UsageDeadZones.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
+  /** Provider offers shown in the Usage window; edit in settings.json. */
+  promotions: UsagePromotions.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
+  /** Where reset-credit reminders run. Without it no reminders are scheduled. */
+  usageReminderTarget: ForwardCompatibleOptional(UsageReminderTarget),
   /** MCP servers T3 adds to every provider session, keyed by server name. */
   mcpServers: McpServers.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   codexMcpToolApprovals: Schema.Array(CodexMcpToolApproval).pipe(

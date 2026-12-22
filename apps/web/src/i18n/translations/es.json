@@ -22234,6 +22234,8 @@
       }
     }
   ],
+  "f350c3b4f2bffdca": "Los recordatorios de créditos de restablecimiento están desactivados. Define usageReminderTarget en settings.json para recibirlos.",
+  "761e7bbde8dd59e6": ["Termina ", ["date"], " · quedan ", ["timeLeft"], ""],
   "982fab1ffc4881b4": [["label"], " (", ["shortcut"], ")"],
   "8b0f4fd2fc72dc41": ["Del ", ["start"], " al ", ["end"]],
   "40093c0b46900f0d": "Ruta de navegación de uso",

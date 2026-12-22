@@ -21118,6 +21118,8 @@
       }
     }
   ],
+  "f350c3b4f2bffdca": "재설정 크레딧 알림이 꺼져 있습니다. 알림을 받으려면 settings.json에서 usageReminderTarget을 설정하세요.",
+  "761e7bbde8dd59e6": ["종료 ", ["date"], " · ", ["timeLeft"], " 남음"],
   "982fab1ffc4881b4": [["label"], "(", ["shortcut"], ")"],
   "8b0f4fd2fc72dc41": [["start"], "~", ["end"]],
   "40093c0b46900f0d": "사용량 이동 경로",

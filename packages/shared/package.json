@@ -530,6 +530,10 @@
       "types": "./src/usageDeadZones.ts",
       "import": "./src/usageDeadZones.ts"
     },
+    "./usageNotices": {
+      "types": "./src/usageNotices.ts",
+      "import": "./src/usageNotices.ts"
+    },
     "./usageLimits": {
       "types": "./src/usageLimits.ts",
       "import": "./src/usageLimits.ts"

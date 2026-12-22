@@ -243,3 +243,14 @@ export type UsageDeadZone = typeof UsageDeadZone.Type;
 
 /** Edited in settings.json; an unreadable entry is dropped instead of failing the whole file. */
 export const UsageDeadZones = ForwardCompatibleArray(UsageDeadZone);
+
+/** A temporary provider offer, such as 2x usage. Shown from `start` (or now) until `end`. */
+export const UsagePromotion = Schema.Struct({
+  label: TrimmedNonEmptyString,
+  start: Schema.optionalKey(UsageDeadZoneInstant),
+  end: UsageDeadZoneInstant,
+});
+export type UsagePromotion = typeof UsagePromotion.Type;
+
+/** Edited in settings.json, like `UsageDeadZones`. */
+export const UsagePromotions = ForwardCompatibleArray(UsagePromotion);
