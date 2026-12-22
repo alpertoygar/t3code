@@ -1,9 +1,15 @@
-# Personal fork only (see docs/adr/0001 and 0004): rebuilds the dead-zones patch on each new
-# stable upstream tag and publishes an unsigned Windows release that the in-app updater follows.
+# Personal fork only (see docs/adr/0001, 0004 and 0009): rebuilds the dead-zones patch on each new
+# stable upstream tag and on each non-docs push, and publishes an unsigned Windows release that the
+# in-app updater follows.
 # Runs from the default branch, so make the patch branch the fork's default branch.
 name: Fork release
 
 on:
+  push:
+    branches: [dead-zones]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
   schedule:
     - cron: "17 9 * * *"
   workflow_dispatch:
@@ -13,7 +19,7 @@ on:
         type: string
         default: ""
       force:
-        description: "Rebuild even if the fork already has a release for the tag."
+        description: "Publish a new -dz build even if the fork already has a release for the tag."
         type: boolean
         default: false
 
@@ -41,11 +47,12 @@ jobs:
           fetch-depth: 0
           # No sparse-checkout: it makes the clone partial, and a partial clone breaks the rebase.
 
-      - name: Pick the upstream tag
+      - name: Pick the upstream tag and version
         id: tag
         env:
           REQUESTED: ${{ inputs.tag }}
           FORCE: ${{ inputs.force }}
+          EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
           git remote add upstream https://github.com/pingdotgg/t3code.git
@@ -58,14 +65,32 @@ jobs:
             echo "Not a stable tag: '$tag'" >&2
             exit 1
           fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && [[ "$FORCE" != "true" ]]; then
-            echo "Release $tag already exists; nothing to do."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
+          # The fork's releases take upstream's number. Rebuilds of one are `<next patch>-dz.N`,
+          # which semver orders after it and before upstream's next release.
+          releases=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName --jq '.[].tagName')
+          upstream="${tag#v}"
+          version="$upstream"
+          title="$tag with dead zones"
+          skip=false
+          if grep -Fxq "$tag" <<< "$releases"; then
+            if [[ "$EVENT" == "push" || "$FORCE" == "true" ]]; then
+              IFS=. read -r major minor patch <<< "$upstream"
+              next="$major.$minor.$((patch + 1))"
+              highest=$(sed -n "s/^v${next//./\\.}-dz\\.\([0-9][0-9]*\)$/\1/p" <<< "$releases" | sort -n | tail -n 1)
+              build=$((${highest:-0} + 1))
+              version="$next-dz.$build"
+              title="$upstream + dead zones, build $build"
+            else
+              echo "Release $tag already exists; nothing to do."
+              skip=true
+            fi
           fi
+          {
+            echo "tag=$tag"
+            echo "version=$version"
+            echo "title=$title"
+            echo "skip=$skip"
+          } >> "$GITHUB_OUTPUT"
 
       # Rebased commits stay on the runner: GITHUB_TOKEN may not push upstream's workflow changes.
       # On a conflict, rebase the branch locally and push it, then run this workflow by hand.
@@ -92,13 +117,13 @@ jobs:
         if: steps.tag.outputs.skip != 'true'
         run: vp install
 
-      # Only the patch's own tests: upstream's full suite does not pass on Windows yet.
-      - name: Test the patch
+      # Format, lint, type check and the tests beside the files the patch changes. Upstream's full
+      # suite does not pass on Windows yet.
+      - name: Check the patch
         if: steps.tag.outputs.skip != 'true'
-        run: |
-          set -euo pipefail
-          (cd packages/shared && vp test run src/usageDeadZones.test.ts src/usageLimits.test.ts)
-          (cd packages/contracts && vp test run src/usageDeadZones.test.ts src/settings.test.ts)
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: vp run check:changed "$TAG"
 
       # Same cache as upstream's release-desktop.yml: cargo-xwin downloads the MSVC CRT and
       # Windows SDK, so only rebuild when the resource monitor's sources change.
@@ -168,15 +193,16 @@ jobs:
         if: steps.tag.outputs.skip != 'true'
         env:
           TAG: ${{ steps.tag.outputs.tag }}
+          VERSION: ${{ steps.tag.outputs.version }}
+          TITLE: ${{ steps.tag.outputs.title }}
         run: |
           set -euo pipefail
           shopt -s nullglob
           assets=(release/*.exe release/*.blockmap release/latest.yml)
-          if [[ ! -f release/latest.yml ]]; then
-            echo "release/latest.yml is missing; the updater could not follow this release." >&2
+          if ! grep -Fxq "version: $VERSION" release/latest.yml; then
+            echo "release/latest.yml is missing or not for $VERSION; the updater could not follow this release." >&2
             exit 1
           fi
-          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "$TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "$TAG with dead zones" --latest \
+          gh release create "v$VERSION" "${assets[@]}" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "$TITLE" --latest \
             --notes "Unsigned Windows build of upstream $TAG plus the dead-zones patch from $GITHUB_REF_NAME."

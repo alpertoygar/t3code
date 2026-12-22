@@ -69,3 +69,4 @@ A manual run on the current stable tag produces a release with `latest.yml`.
 ## More information
 
 - [ADR-0001](0001-ship-dead-zones-from-a-public-fork.md): why there is a fork.
+- [ADR-0009](0009-release-every-pushed-change-as-a-dz-build.md) replaces the version-number part
