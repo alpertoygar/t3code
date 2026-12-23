@@ -66,6 +66,24 @@ describe("fallbackTextGenerationModelSelection", () => {
       applyServerSettingsPatch(custom, { defaultSidebarRowLayout: {} }).defaultSidebarRowLayout,
     ).toEqual({});
   });
+  it("replaces the usage reminder target whole, and clears it with null", () => {
+    const modelSelection = createModelSelection(ProviderInstanceId.make("claudeAgent"), "haiku", [
+      { id: "effort", value: "low" },
+    ]);
+    const target = { projectId: ProjectId.make("project-1"), modelSelection };
+    const set = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, { usageReminderTarget: target });
+    const moved = applyServerSettingsPatch(set, {
+      usageReminderTarget: {
+        projectId: target.projectId,
+        modelSelection: createModelSelection(modelSelection.instanceId, "sonnet"),
+      },
+    });
+    expect(moved.usageReminderTarget?.modelSelection.options).toBeUndefined();
+    expect(applyServerSettingsPatch(moved, {}).usageReminderTarget).toBeDefined();
+    expect(applyServerSettingsPatch(set, { usageReminderTarget: null })).not.toHaveProperty(
+      "usageReminderTarget",
+    );
+  });
   it.each(["claude_work"])("uses the configured driver's text model for %s", (id) => {
     const configured = ProviderInstanceId.make(id);
     const providerInstances = {

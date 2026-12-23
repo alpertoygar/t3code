@@ -17,7 +17,6 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as ScheduledTaskService from "./ScheduledTaskService.ts";
 
 const HOUR = 60 * 60 * 1000;
-const LEAD_HOURS = [48, 24, 3];
 // The id carries the expiry, so a changed expiry is a new task and the old one goes stale.
 const ID_PREFIX = "scheduled-task:usage-reminder:";
 const taskId = (creditId: string, expiresAt: number, leadHours: number) =>
@@ -50,6 +49,7 @@ function claudeCredits(providers: ReadonlyArray<ServerProvider>, now: number) {
 export function planUsageReminders(input: {
   readonly providers: ReadonlyArray<ServerProvider>;
   readonly target: UsageReminderTarget | undefined;
+  readonly leadHours: ReadonlyArray<number>;
   readonly tasks: ReadonlyArray<ScheduledTask>;
   readonly now: number;
 }) {
@@ -63,7 +63,7 @@ export function planUsageReminders(input: {
   const wanted = new Set<ScheduledTaskId>();
   const upserts = new Map<ScheduledTaskId, ScheduledTaskUpsertInput>();
   for (const { creditId, label, expiresAt } of credits) {
-    for (const leadHours of LEAD_HOURS) {
+    for (const leadHours of input.leadHours) {
       const id = taskId(creditId, expiresAt, leadHours);
       wanted.add(id);
       const existing = own.get(id);
@@ -101,8 +101,9 @@ export function planUsageReminders(input: {
   }
   const deletes = [...own.keys()].filter((id) => {
     if (wanted.has(id)) return false;
+    const [expiresAt, leadHours] = id.slice(ID_PREFIX.length).split(":").map(Number);
     // A failed probe reports no credits, which must not cancel reminders still ahead.
-    return known || Number(id.slice(ID_PREFIX.length).split(":")[0]) <= now;
+    return known || expiresAt! <= now || !input.leadHours.includes(leadHours!);
   });
   return { upserts: [...upserts.values()], deletes };
 }
@@ -115,20 +116,22 @@ const make = Effect.gen(function* () {
 
   const reconcile = Effect.fn("UsageReminders.reconcile")(function* () {
     const providers = yield* registry.getProviders;
-    const target = (yield* settings.getSettings).usageReminderTarget;
+    const { usageReminderTarget: target, usageReminderLeadHours: leadHours } =
+      yield* settings.getSettings;
     const now = yield* Clock.currentTimeMillis;
-    // Provider snapshots change often; only a change to credits or target needs the task list.
+    // Provider snapshots change often; only a change to credits or settings needs the task list.
     const { known, credits } = claudeCredits(providers, now);
     const inputKey = [
       target?.projectId,
       target?.modelSelection.instanceId,
       target?.modelSelection.model,
+      leadHours.join(","),
       known,
       ...credits.flatMap((credit) => [credit.creditId, credit.label, credit.expiresAt]),
     ].join("|");
     if (inputKey === lastInput) return;
     const { tasks } = yield* scheduledTasks.list();
-    const plan = planUsageReminders({ providers, target, tasks, now });
+    const plan = planUsageReminders({ providers, target, leadHours, tasks, now });
     yield* Effect.forEach(plan.deletes, (id) => scheduledTasks.delete({ id }), { discard: true });
     yield* Effect.forEach(plan.upserts, (task) => scheduledTasks.upsert(task), { discard: true });
     lastInput = inputKey;

@@ -435,6 +435,8 @@ export function applyServerSettingsPatch(
     sourceControlHosts: sourceControlHostsPatch,
     usagePriceOverrides: usagePriceOverridesPatch,
     usageModelAliases: usageModelAliasesPatch,
+    // Replaced whole below: deepMerge would keep the old model's options, or the `null` that clears.
+    usageReminderTarget: usageReminderTargetPatch,
     mcpServers: mcpServersPatch,
     removeProjectMcpServer,
     rememberCodexMcpToolApproval,
@@ -547,7 +549,14 @@ export function applyServerSettingsPatch(
       },
     };
   }
-  const next = deepMerge(current, patchForMerge);
+  const merged = deepMerge(current, patchForMerge);
+  const { usageReminderTarget: previousReminderTarget, ...withoutReminderTarget } = merged;
+  const reminderTarget =
+    usageReminderTargetPatch === undefined ? previousReminderTarget : usageReminderTargetPatch;
+  const next = {
+    ...withoutReminderTarget,
+    ...(reminderTarget ? { usageReminderTarget: reminderTarget } : {}),
+  };
   const disabled = next.disabledAgentMcpServers;
   const nextWithReplacementsBase = {
     ...next,

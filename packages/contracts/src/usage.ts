@@ -241,7 +241,7 @@ export const UsageDeadZone = Schema.Union([
 ]);
 export type UsageDeadZone = typeof UsageDeadZone.Type;
 
-/** Edited in settings.json; an unreadable entry is dropped instead of failing the whole file. */
+/** An unreadable entry is dropped instead of failing the whole settings file. */
 export const UsageDeadZones = ForwardCompatibleArray(UsageDeadZone);
 
 /** A temporary provider offer, such as 2x usage. Shown from `start` (or now) until `end`. */
@@ -252,5 +252,14 @@ export const UsagePromotion = Schema.Struct({
 });
 export type UsagePromotion = typeof UsagePromotion.Type;
 
-/** Edited in settings.json, like `UsageDeadZones`. */
+/** Unreadable entries are dropped, like `UsageDeadZones`. */
 export const UsagePromotions = ForwardCompatibleArray(UsagePromotion);
+
+export const MAX_USAGE_REMINDER_LEAD_TIMES = 8;
+export const MAX_USAGE_REMINDER_LEAD_HOURS = 30 * 24;
+export const DEFAULT_USAGE_REMINDER_LEAD_HOURS: ReadonlyArray<number> = [48, 24, 3];
+
+/** How many hours before a reset credit expires to remind; an empty list means no reminders. */
+export const UsageReminderLeadHours = Schema.Array(
+  Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: MAX_USAGE_REMINDER_LEAD_HOURS })),
+).check(Schema.isMaxLength(MAX_USAGE_REMINDER_LEAD_TIMES), Schema.isUnique());

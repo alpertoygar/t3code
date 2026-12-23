@@ -27,7 +27,15 @@ import {
 } from "./baseSchemas.ts";
 import { canonicalJsonDigest } from "./canonicalDigest.ts";
 import { UsageLimitSourceId } from "./usageLimitSourceId.ts";
-import { UsageDeadZones, UsageModelFilter, UsagePromotions } from "./usage.ts";
+import {
+  DEFAULT_USAGE_REMINDER_LEAD_HOURS,
+  UsageDeadZone,
+  UsageDeadZones,
+  UsageModelFilter,
+  UsagePromotion,
+  UsagePromotions,
+  UsageReminderLeadHours,
+} from "./usage.ts";
 import { SecretProviderId, SecretProviderSlug } from "./secretReference.ts";
 import { containsSecretReference, SettingsSecretValue } from "./settingsSecretValue.ts";
 import {
@@ -1764,12 +1772,16 @@ export const ServerSettings = Schema.Struct({
 
   /** Sent by the Usage tab with each summary request to this environment; edit in settings.json. Invalid values are ignored. */
   usageModelFilter: ForwardCompatibleOptional(UsageModelFilter),
-  /** Times the usage pace ignores; edit in settings.json. Unreadable entries are dropped. */
+  /** Times the usage pace ignores. Unreadable entries are dropped. */
   usageDeadZones: UsageDeadZones.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
-  /** Provider offers shown in the Usage window; edit in settings.json. */
+  /** Provider offers shown in the Usage window. */
   promotions: UsagePromotions.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
   /** Where reset-credit reminders run. Without it no reminders are scheduled. */
   usageReminderTarget: ForwardCompatibleOptional(UsageReminderTarget),
+  usageReminderLeadHours: UsageReminderLeadHours.pipe(
+    Schema.catchDecoding(() => Effect.succeedSome(DEFAULT_USAGE_REMINDER_LEAD_HOURS)),
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_USAGE_REMINDER_LEAD_HOURS)),
+  ),
   /** MCP servers T3 adds to every provider session, keyed by server name. */
   mcpServers: McpServers.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   codexMcpToolApprovals: Schema.Array(CodexMcpToolApproval).pipe(
@@ -2489,6 +2501,11 @@ export const ServerSettingsPatch = Schema.Struct({
   usageModelAliases: Schema.optionalKey(
     Schema.Record(TrimmedNonEmptyString, Schema.NullOr(TrimmedNonEmptyString)),
   ),
+  usageDeadZones: Schema.optionalKey(Schema.Array(UsageDeadZone)),
+  promotions: Schema.optionalKey(Schema.Array(UsagePromotion)),
+  /** `null` clears it, which removes the reminders. */
+  usageReminderTarget: Schema.optionalKey(Schema.NullOr(UsageReminderTarget)),
+  usageReminderLeadHours: Schema.optionalKey(UsageReminderLeadHours),
   /**
    * Each entry replaces one server; `null` removes it. A sensitive variable
    * sent back with `valueRedacted` and no value keeps its stored secret.

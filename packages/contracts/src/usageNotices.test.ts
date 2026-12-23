@@ -1,9 +1,10 @@
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 
-import { DEFAULT_SERVER_SETTINGS, ServerSettings } from "./settings.ts";
+import { DEFAULT_SERVER_SETTINGS, ServerSettings, ServerSettingsPatch } from "./settings.ts";
 
 const decode = Schema.decodeUnknownSync(ServerSettings);
+const decodePatch = Schema.decodeUnknownSync(ServerSettingsPatch);
 
 describe("usage notice settings", () => {
   it("defaults to no promotions or reminder target", () => {
@@ -31,5 +32,23 @@ describe("usage notice settings", () => {
 
   it("ignores an unreadable reminder target without failing the settings", () => {
     expect(decode({ usageReminderTarget: { projectId: "" } }).usageReminderTarget).toBeUndefined();
+  });
+
+  it("reads lead times, falling back to the defaults for unusable ones", () => {
+    const leadHours = (usageReminderLeadHours?: unknown) =>
+      decode({ usageReminderLeadHours }).usageReminderLeadHours;
+    expect(DEFAULT_SERVER_SETTINGS.usageReminderLeadHours).toEqual([48, 24, 3]);
+    expect(leadHours([72, 1])).toEqual([72, 1]);
+    expect(leadHours([])).toEqual([]);
+    expect(leadHours([3, 3])).toEqual([48, 24, 3]);
+    expect(leadHours([0])).toEqual([48, 24, 3]);
+  });
+
+  it("takes usage settings in a patch, with null clearing the reminder target", () => {
+    expect(decodePatch({ usageReminderTarget: null }).usageReminderTarget).toBeNull();
+    expect(decodePatch({ usageReminderLeadHours: [6] }).usageReminderLeadHours).toEqual([6]);
+    for (const usageReminderLeadHours of [[0], [1.5], [3, 3], [721]]) {
+      expect(() => decodePatch({ usageReminderLeadHours })).toThrow();
+    }
   });
 });

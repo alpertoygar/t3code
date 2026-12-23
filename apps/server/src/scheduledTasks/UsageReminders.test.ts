@@ -24,7 +24,14 @@ const claude = (resetCredits?: ServerProviderResetCredits) =>
 const credit = { availableCount: 1, nextCreditId: "g1", nextExpiresAt: "2026-12-24T00:00:00Z" };
 
 const plan = (input: Partial<Parameters<typeof planUsageReminders>[0]>) =>
-  planUsageReminders({ providers: [claude(credit)], target, tasks: [], now, ...input });
+  planUsageReminders({
+    providers: [claude(credit)],
+    target,
+    leadHours: [48, 24, 3],
+    tasks: [],
+    now,
+    ...input,
+  });
 
 /** The tasks as stored after `plan` ran them. */
 const saved = (patch: Partial<ScheduledTask> = {}) =>
@@ -57,5 +64,20 @@ describe("planUsageReminders", () => {
     expect(plan({ tasks, providers: [claude()] }).deletes).toEqual([]);
     const afterExpiry = Date.parse("2026-12-24T00:00:00Z");
     expect(plan({ tasks, providers: [claude()], now: afterExpiry }).deletes).toEqual(ids);
+  });
+
+  it("follows the chosen lead times, also when a probe fails", () => {
+    expect(plan({ leadHours: [6] }).upserts).toMatchObject([
+      {
+        title: "Claude usage reset expires in 6h",
+        schedule: { runAt: "2026-12-23T18:00:00.000Z" },
+      },
+    ]);
+    const tasks = saved();
+    const [day, threeHours] = tasks.map((task) => task.id);
+    for (const providers of [[claude(credit)], [claude()]]) {
+      expect(plan({ tasks, providers, leadHours: [24] }).deletes).toEqual([threeHours]);
+      expect(plan({ tasks, providers, leadHours: [] }).deletes).toEqual([day, threeHours]);
+    }
   });
 });
