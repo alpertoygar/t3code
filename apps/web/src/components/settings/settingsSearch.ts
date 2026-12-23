@@ -1306,6 +1306,13 @@ const SETTINGS_SEARCH_ITEMS = [
     providerSettingsOnly: true,
   },
   {
+    id: "usage-week",
+    title: msg("This week"),
+    to: "/settings/usage",
+    searchTerms: [msg("usage pace dead zones graph timeline claude reset monday")],
+    primaryEnvironmentOnly: true,
+  },
+  {
     id: "usage-dead-zones",
     title: msg("Dead zones"),
     to: "/settings/usage",

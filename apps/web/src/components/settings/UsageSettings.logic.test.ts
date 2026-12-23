@@ -1,10 +1,12 @@
-import type { UsageDeadZone, UsagePromotion } from "@t3tools/contracts";
+import type { ServerProvider, UsageDeadZone, UsagePromotion } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   addLeadHours,
+  claudeWeeklyReset,
   deadZoneDraft,
   deadZoneFromDraft,
+  deadZoneWeek,
   promotionDraft,
   promotionFromDraft,
 } from "./UsageSettings.logic";
@@ -74,5 +76,68 @@ describe("addLeadHours", () => {
       expect(addLeadHours([48, 3], input)).toBeNull();
     }
     expect(addLeadHours([1, 2, 3, 4, 5, 6, 7, 8], "9")).toBeNull();
+  });
+});
+
+describe("dead zone week", () => {
+  const night: UsageDeadZone = {
+    kind: "weekly",
+    label: "Night",
+    days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+    start: "23:00",
+    end: "07:00",
+    enabled: true,
+  };
+
+  it("keeps wall-clock positions and real hours across a DST change", () => {
+    const week = deadZoneWeek(Date.parse("2027-03-10T18:00:00Z"), null, {
+      zones: [night, { ...night, label: "Lie-in", start: "06:00", end: "08:00" }],
+      timeZone: "America/Chicago",
+    });
+    expect(week.rows).toHaveLength(7);
+    expect(week.totalHours).toBe(167);
+    // Nine dead hours a day, less the one that Sunday skips.
+    expect(week.activeHours).toBe(167 - (7 * 9 - 1));
+    const sunday = week.rows[6]!;
+    expect(
+      sunday.dead.map(({ left, width }) => [Math.round(left * 24), Math.round(width * 24)]),
+    ).toEqual([
+      [0, 8],
+      [23, 1],
+    ]);
+    expect(sunday.dead[0]!.labels).toEqual(["Night", "Lie-in"]);
+  });
+
+  it("ends at the next reset and marks time outside the window", () => {
+    const week = deadZoneWeek(
+      Date.parse("2026-12-23T20:00:00Z"),
+      // Two weeks old, so it rolls forward.
+      Date.parse("2026-12-15T23:00:00Z"),
+      { zones: [night], timeZone: "UTC" },
+    );
+    expect(new Date(week.to).toISOString()).toBe("2026-12-29T23:00:00.000Z");
+    expect(week.rows).toHaveLength(8);
+    expect(week.totalHours).toBe(168);
+    expect(week.activeHours).toBe(112);
+    expect(week.rows[0]!.inside.left * 24).toBe(23);
+    expect(week.rows[0]!.dead.map((segment) => segment.outside)).toEqual([true, false]);
+    expect(week.rows[7]!.dead.map((segment) => segment.outside)).toEqual([false, true]);
+  });
+
+  it("takes the weekly reset of the default Claude instance", () => {
+    const provider = (instanceId: string, resetsAt?: string) =>
+      ({
+        instanceId,
+        driver: "claudeAgent",
+        usageLimits: { windows: [{ id: "seven_day", resetsAt }] },
+      }) as unknown as ServerProvider;
+    const other = provider("work", "2027-01-02T00:00:00Z");
+    expect(claudeWeeklyReset([other, provider("claudeAgent", "2027-01-01T00:00:00Z")])).toBe(
+      Date.parse("2027-01-01T00:00:00Z"),
+    );
+    expect(claudeWeeklyReset([provider("claudeAgent"), other])).toBe(
+      Date.parse("2027-01-02T00:00:00Z"),
+    );
+    expect(claudeWeeklyReset([])).toBeNull();
   });
 });

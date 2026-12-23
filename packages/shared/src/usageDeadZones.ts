@@ -30,7 +30,7 @@ function formatterFor(timeZone: string): Intl.DateTimeFormat {
 }
 
 /** The instant's wall clock in `timeZone`, encoded as if that wall clock were UTC. */
-function wallClock(at: number, timeZone: string): number {
+export function wallClock(at: number, timeZone: string): number {
   const parts: Record<string, number> = {};
   for (const part of formatterFor(timeZone).formatToParts(at)) {
     if (part.type !== "literal") parts[part.type] = Number(part.value);
@@ -50,7 +50,7 @@ function offsetAt(at: number, timeZone: string): number {
 }
 
 /** Converts a wall-clock time (encoded as UTC) to an instant; a time inside a DST gap lands next to it. */
-function fromWallClock(wall: number, timeZone: string): number {
+export function fromWallClock(wall: number, timeZone: string): number {
   const first = wall - offsetAt(wall, timeZone);
   return wall - offsetAt(first, timeZone);
 }
@@ -90,7 +90,7 @@ function weeklyIntervals(
   return intervals;
 }
 
-function deadIntervals(
+export function deadIntervals(
   from: number,
   to: number,
   schedule: UsageDeadZoneSchedule,

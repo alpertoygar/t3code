@@ -69,6 +69,7 @@ import {
   type EntryError,
   type PromotionDraft,
 } from "./UsageSettings.logic";
+import { UsageWeekSection } from "./UsageWeekSection";
 
 // Read like the Usage window reads them: in this device's time zone.
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -165,6 +166,7 @@ function PrimaryUsageSettings() {
   );
   return (
     <>
+      <UsageWeekSection zones={zones} timeZone={timeZone} unavailableMessage={unavailableMessage} />
       <EntryList
         {...searchableSetting("usage-dead-zones")}
         description={withSavedOn(gt`Time the usage pace ignores.`)}

@@ -23823,5 +23823,20 @@
   "d474542c17ada902": "Adicionar substituição",
   "505fbc1be33cec29": "Folga",
   "083b6ece984e7283": [["perHour"], "% por hora ativa · ", ["multiple"], "× sem pausa"],
-  "7f48854ab4b2caf2": [["remaining"], "% restante em ", ["hours"], " horas ativas"]
+  "7f48854ab4b2caf2": [["remaining"], "% restante em ", ["hours"], " horas ativas"],
+  "16d20cc5a545b549": "A semana começa em",
+  "5a772f3abc14c272": "Morto (ignorado)",
+  "0325345a208bc875": "Ativo",
+  "22f257d19888e1d5": "Agora",
+  "65504297f9e03c21": "Fora desta semana",
+  "1b23266c2e694e19": "Sem tempo morto",
+  "5f64742e9d8c76a1": [
+    { "t": "strong", "i": 1, "c": [{ "i": 2, "v": "v" }, " de ", { "i": 3, "v": "v" }, " horas"] },
+    " ",
+    "contam para o ritmo"
+  ],
+  "40ca6a45db880dee": "Reset do Claude",
+  "ca41e9d724a54b87": "Segunda-feira",
+  "67a3ce4fde4e03a4": "Esta semana",
+  "13e52ed96506361e": "uso ritmo zonas mortas gráfico linha do tempo claude reset segunda"
 }

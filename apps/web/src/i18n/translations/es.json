@@ -23814,5 +23814,20 @@
   "d474542c17ada902": "Añadir anulación",
   "505fbc1be33cec29": "Margen",
   "083b6ece984e7283": [["perHour"], "% por hora activa · ", ["multiple"], "× sin pausa"],
-  "7f48854ab4b2caf2": [["remaining"], "% restante en ", ["hours"], " horas activas"]
+  "7f48854ab4b2caf2": [["remaining"], "% restante en ", ["hours"], " horas activas"],
+  "16d20cc5a545b549": "La semana empieza en",
+  "5a772f3abc14c272": "Muerto (ignorado)",
+  "0325345a208bc875": "Activo",
+  "22f257d19888e1d5": "Ahora",
+  "65504297f9e03c21": "Fuera de esta semana",
+  "1b23266c2e694e19": "Sin tiempo muerto",
+  "5f64742e9d8c76a1": [
+    { "t": "strong", "i": 1, "c": [{ "i": 2, "v": "v" }, " de ", { "i": 3, "v": "v" }, " horas"] },
+    " ",
+    "cuentan para el ritmo"
+  ],
+  "40ca6a45db880dee": "Reinicio de Claude",
+  "ca41e9d724a54b87": "Lunes",
+  "67a3ce4fde4e03a4": "Esta semana",
+  "13e52ed96506361e": "uso ritmo zonas muertas gráfico cronología claude reinicio lunes"
 }

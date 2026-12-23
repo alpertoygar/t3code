@@ -23922,5 +23922,20 @@
   "d474542c17ada902": "Ajouter un remplacement",
   "505fbc1be33cec29": "Marge",
   "083b6ece984e7283": [["perHour"], "% par heure active · ", ["multiple"], "× en continu"],
-  "7f48854ab4b2caf2": [["remaining"], "% restant sur ", ["hours"], " heures actives"]
+  "7f48854ab4b2caf2": [["remaining"], "% restant sur ", ["hours"], " heures actives"],
+  "16d20cc5a545b549": "La semaine commence à",
+  "5a772f3abc14c272": "Mort (ignoré)",
+  "0325345a208bc875": "Actif",
+  "22f257d19888e1d5": "Maintenant",
+  "65504297f9e03c21": "Hors de cette semaine",
+  "1b23266c2e694e19": "Aucun temps mort",
+  "5f64742e9d8c76a1": [
+    { "t": "strong", "i": 1, "c": [{ "i": 2, "v": "v" }, " heures sur ", { "i": 3, "v": "v" }] },
+    " ",
+    "comptent pour le rythme"
+  ],
+  "40ca6a45db880dee": "Réinitialisation Claude",
+  "ca41e9d724a54b87": "Lundi",
+  "67a3ce4fde4e03a4": "Cette semaine",
+  "13e52ed96506361e": "utilisation rythme zones mortes graphique chronologie claude réinitialisation lundi"
 }
