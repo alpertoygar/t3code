@@ -3,6 +3,7 @@ import type { EnvironmentId, ServerProvider } from "@t3tools/contracts";
 import type { collectLimitAccounts } from "@t3tools/shared/usageLimits";
 import { formatDuration } from "@t3tools/shared/usageLimitsCopy";
 import { activePromotions, resetCreditExpiries } from "@t3tools/shared/usageNotices";
+import { Link } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";
 import { BellOffIcon, ZapIcon } from "lucide-react";
 
@@ -10,6 +11,7 @@ import { usePrimarySettings } from "../../hooks/useSettings";
 import { serverEnvironment } from "../../state/server";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
+import { InlineButton } from "../ui/button";
 
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
@@ -37,12 +39,19 @@ function MissingReminderTarget({
     );
   });
   if (!expiring || !settings || settings.usageReminderTarget !== undefined) return null;
-  const message = gt`Reset credit reminders are off. Set usageReminderTarget in settings.json to get them.`;
+  const message = gt`Reset credit reminders are off.`;
   return (
     <Alert variant="warning" role="status">
       <BellOffIcon />
       <AlertDescription>
-        {environmentLabel === null ? message : `${environmentLabel}: ${message}`}
+        {environmentLabel === null ? message : `${environmentLabel}: ${message}`}{" "}
+        <InlineButton
+          render={
+            <Link to="/settings/usage" search={{ machine: environmentId }} hash="usage-reminders" />
+          }
+        >
+          {gt`Turn them on in Settings → Usage`}
+        </InlineButton>
       </AlertDescription>
     </Alert>
   );

@@ -42,7 +42,8 @@ code is needed.
 - Bad, because I must write each promotion and credit by hand, and a typo is rejected by validation.
 - Bad, because without `usageReminderTarget` (a project and a cheap model) no reminders are created and
   the countdown row shows a hint.
-- Bad, because reminder lead times are fixed at 48h, 24h and 3h.
+- Bad, because reminder lead times are fixed at 48h, 24h and 3h (replaced by
+  [ADR-0010](0010-edit-usage-settings-in-a-settings-page.md)).
 
 ### Confirmation
 
@@ -78,4 +79,5 @@ time left and the active window of a promotion.
 - [ADR-0003](0003-dead-zones-setting-edited-as-json-first.md)
 - [ADR-0005](0005-deliver-reset-reminders-as-scheduled-tasks.md)
 - [ADR-0008](0008-detect-reset-credits-from-the-provider.md) replaces the reset-credit half
+- [ADR-0010](0010-edit-usage-settings-in-a-settings-page.md) adds the settings page
 - `apps/server/src/provider/claudeUsageLimits.ts`

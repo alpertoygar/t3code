@@ -28,6 +28,7 @@ export type SettingsPath =
   | "/settings/keybindings"
   | "/settings/snap-shot"
   | "/settings/providers"
+  | "/settings/usage"
   | "/settings/tools"
   | "/settings/threads"
   | "/settings/browser"
@@ -111,6 +112,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/keybindings": msg("Keybindings"),
   "/settings/snap-shot": msg("SnapShots"),
   "/settings/providers": msg("Providers"),
+  "/settings/usage": msg("Usage"),
   "/settings/threads": msg("Threads"),
   "/settings/browser": msg("Browser"),
   "/settings/devices": msg("Devices"),
@@ -160,6 +162,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
     heading: msg("Agents"),
     paths: [
       "/settings/providers",
+      "/settings/usage",
       "/settings/tools",
       "/settings/threads",
       "/settings/browser",
@@ -1303,6 +1306,41 @@ const SETTINGS_SEARCH_ITEMS = [
     providerSettingsOnly: true,
   },
   {
+    id: "usage-dead-zones",
+    title: msg("Dead zones"),
+    to: "/settings/usage",
+    searchTerms: [msg("usage pace ignore night sleep weekend vacation holiday time off")],
+    primaryEnvironmentOnly: true,
+  },
+  {
+    id: "usage-promotions",
+    title: msg("Promotions"),
+    to: "/settings/usage",
+    searchTerms: [msg("usage banner offer double limits")],
+    primaryEnvironmentOnly: true,
+  },
+  {
+    id: "usage-reminders",
+    title: msg("Reset credit reminders"),
+    to: "/settings/usage",
+    searchTerms: [msg("usage limit reset expiry notification")],
+    environmentOnly: true,
+  },
+  {
+    id: "usage-reminder-lead-times",
+    title: msg("Remind me"),
+    to: "/settings/usage",
+    searchTerms: [msg("reset credit reminders hours before expiry lead time")],
+    environmentOnly: true,
+  },
+  {
+    id: "usage-reminder-target",
+    title: msg("Run in"),
+    to: "/settings/usage",
+    searchTerms: [msg("reset credit reminders project model")],
+    environmentOnly: true,
+  },
+  {
     id: "scheduled-tasks",
     title: msg("Scheduled tasks"),
     to: "/settings/scheduled-tasks",
@@ -1754,6 +1792,7 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/snap-shot": null,
   "/settings/keybindings": null,
   "/settings/providers": null,
+  "/settings/usage": null,
   "/settings/threads": null,
   "/settings/browser": null,
   "/settings/devices": null,
