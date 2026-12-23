@@ -607,7 +607,9 @@ function ReminderSettings({ environmentId }: { readonly environmentId: Environme
   const project = projects.find((candidate) => candidate.id === projectId);
   const entries = providerInstanceEntriesFor(providers, settings, project?.id ?? null);
   const selection =
-    target?.modelSelection ?? scheduledTaskDefaultModel(settings, project ?? null, entries);
+    target?.modelSelection ??
+    cheapReminderModel(entries) ??
+    scheduledTaskDefaultModel(settings, project ?? null, entries);
   const modelOptions = getCustomModelOptionsByInstance(
     settings,
     providers,
@@ -696,6 +698,17 @@ function ReminderSettings({ environmentId }: { readonly environmentId: Environme
       />
     </SettingsSection>
   );
+}
+
+/** A reminder is one short reply, so prefer Haiku over the everyday default model. */
+function cheapReminderModel(entries: ReturnType<typeof providerInstanceEntriesFor>) {
+  for (const entry of entries) {
+    if (entry.driverKind !== "claudeAgent" || !entry.enabled || !entry.isAvailable) continue;
+    if (!entry.installed || entry.snapshot.auth.status === "unauthenticated") continue;
+    const haiku = entry.models.find((model) => model.slug.includes("haiku"));
+    if (haiku) return createModelSelection(entry.instanceId, haiku.slug);
+  }
+  return null;
 }
 
 function LeadTimes(props: {
