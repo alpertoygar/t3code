@@ -117,6 +117,10 @@ jobs:
         if: steps.tag.outputs.skip != 'true'
         run: vp install
 
+      - name: Install Chromium for browser tests
+        if: steps.tag.outputs.skip != 'true'
+        run: node apps/web/node_modules/playwright/cli.js install --with-deps --only-shell chromium
+
       # Format, lint, type check and the tests beside the files the patch changes. Upstream's full
       # suite does not pass on Windows yet.
       - name: Check the patch
